@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Astronymic</title>
+<meta name="claude:search" content="A single-page interactive night sky where typed words turn into constellations, one star-glyph per letter, joining into a growing universe. Each word's first star is a key node that opens a memory with text, a photo or a video. Resembles a constellation cipher or a love-letter star map.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{--ink:#070a1c;--star:#f3ecd8;--gold:#e8c36a;--haze:#5b4fa0;--ember:#c46a7e;--panel:#0e1330ee;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--star);font-family:"Cormorant Garamond",Georgia,serif;overflow:hidden}
+canvas,#sky{position:fixed;inset:0;width:100%;height:100%}
+#sky{touch-action:none}
+.ln{fill:none;stroke:var(--star);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;opacity:.85;
+ stroke-dasharray:1;stroke-dashoffset:1;animation:dr .9s ease forwards;animation-delay:var(--d)}
+.br{fill:none;stroke:var(--haze);stroke-width:.9;stroke-dasharray:3 5;opacity:0;animation:fi 1.2s ease forwards;animation-delay:var(--d)}
+.st{fill:var(--star);opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .7s ease forwards;animation-delay:var(--d)}
+.key{fill:none;stroke:var(--gold);stroke-width:1;opacity:0;animation:fi .8s ease forwards,pulse 3s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + 1s);cursor:pointer;pointer-events:all}
+.key.has{stroke:var(--ember);stroke-width:1.6}
+.hit{fill:transparent;cursor:pointer;pointer-events:all}
+.wl{fill:var(--gold);font-size:13px;font-style:italic;opacity:0;animation:fi 1s ease forwards;animation-delay:var(--d);text-anchor:middle}
+@keyframes dr{to{stroke-dashoffset:0}}
+@keyframes fi{to{opacity:.9}}
+@keyframes pop{0%{opacity:0;transform:scale(.2)}70%{opacity:1;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
+@keyframes pulse{50%{stroke-opacity:.3}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));
+ background:linear-gradient(transparent,var(--ink) 55%);flex-wrap:wrap;justify-content:center}
+input[type=text],textarea{background:#0e1330;border:1px solid #2a3068;color:var(--star);font:inherit;font-size:18px;padding:8px 12px;border-radius:8px}
+#msg{flex:1 1 220px;max-width:460px}
+button,label.b{background:transparent;color:var(--gold);border:1px solid var(--gold);font:inherit;font-size:17px;padding:8px 16px;border-radius:8px;cursor:pointer}
+button:hover,label.b:hover{background:#e8c36a22}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--ink);z-index:5;text-align:center;padding:24px}
+#intro h1{font-size:clamp(44px,10vw,92px);font-weight:400;font-style:italic;margin:0;letter-spacing:.02em}
+#intro p{margin:0;max-width:34ch;font-size:20px;opacity:.8}
+#m{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:6;padding:16px}
+#m.on{display:flex}
+#card{background:var(--panel);border:1px solid #2a3068;border-radius:14px;max-width:440px;width:100%;max-height:90%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+#card h2{margin:0;font-weight:600;font-size:30px;color:var(--gold);font-style:italic}
+#card img,#card video{max-width:100%;border-radius:8px}
+#cap{font-size:20px;line-height:1.4;margin:0;white-space:pre-wrap}
+textarea{width:100%;min-height:70px;box-sizing:border-box;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+label.b input{display:none}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<svg id="sky" aria-label="Constellation sky"></svg>
+<div id="intro"><h1>Astronymic</h1><p>Every letter is a few stars. Every word is a constellation. Together they make one sky.</p><button id="go">Begin</button></div>
+<div id="bar">
+ <input type="text" id="msg" value="i really miss you" aria-label="Message" maxlength="120">
+ <button id="add">Add to sky</button><button id="re">Replay</button>
+ <label class="b">Music<input type="file" id="aud" accept="audio/*"></label>
+</div>
+<div id="m"><div id="card">
+ <h2 id="mt"></h2><div id="media"></div><p id="cap"></p>
+ <textarea id="ci" placeholder="Write the memory behind this star"></textarea>
+ <div class="row"><label class="b">Add photo<input type="file" id="fi" accept="image/*"></label>
+ <label class="b">Add video<input type="file" id="fv" accept="video/*"></label></div>
+ <div class="row"><button id="sv">Save</button><button id="cl">Close</button></div>
+</div></div>
+<script>
+// Our own glyph set: each letter is a run of stars (x 0-4, y -2..2); lines join them in order.
+const G={};"A:0,0 2,-1.5 4,0|B:0,0 1,-1 2,0 3,-1 4,0|C:0,-1 1,1 2,1 4,0|D:0,0 1,1 3,1 4,0|E:0,0 2,0 4,0|F:0,1 1,0 3,0 4,-1|G:0,0 1,1 2,0 3,1 4,0|H:0,-1 1,1 3,-1 4,1|I:0,0 2,1 4,0|J:0,-1 2,-1 3,1 4,0|K:0,1 2,-1 2,1 4,-1|L:0,-1 1,0 2,1 4,1|M:0,1 1,-1 2,0 3,-1 4,1|N:0,1 1,-1 3,1 4,-1|O:0,0 1,-1 3,-1 4,0 3,1 1,1|P:0,1 1,-1 3,-1 4,0|Q:0,0 1,-1 3,-1 4,0 2,1|R:0,1 2,-1 3,0 4,1|S:0,-1 2,-1 2,1 4,1|T:0,-1 2,-1 4,-1 2,1|U:0,-1 1,1 3,1 4,-1|V:0,-1 2,1 4,-1|W:0,-1 1,1 2,-1 3,1 4,-1|X:0,-1 2,1 2,-1 4,1|Y:0,-1 2,0 4,-1 2,1|Z:0,-1 4,-1 0,1 4,1".split("|").forEach(s=>{const[c,p]=s.split(":");G[c]=p.split(" ").map(q=>q.split(",").map(Number))});
+const S=9,GAP=14,NS="http://www.w3.org/2000/svg",sky=document.getElementById("sky"),$=id=>document.getElementById(id);
+let words=[],mem={},t0=0,vb=[-300,-200,600,400],tvb=vb,cur=-1,audio=null;
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const spark=r=>`M0,${-r}Q0,0 ${r},0Q0,0 0,${r}Q0,0 ${-r},0Q0,0 0,${-r}Z`;
+function layout(i,w){const L=[...w.toUpperCase()].filter(c=>G[c]),W=L.length*(4*S+GAP)-GAP,a=i*2.39996,r=i?230*Math.sqrt(i)+40:0,
+ ax=r*Math.cos(a),ay=r*Math.sin(a)*.75,rot=Math.sin(i*7.3)*.5,co=Math.cos(rot),si=Math.sin(rot);
+ return{w,L:L.map((c,k)=>G[c].map(([x,y])=>{const X=-W/2+k*(4*S+GAP)+x*S,Y=y*S;return[ax+X*co-Y*si,ay+X*si+Y*co]})),ax,ay,top:Math.min(...L.length?[ay-W/2*Math.abs(si)-30]:[ay])}}
+function render(i,t){const d=words[i],g=el("g",{},sky);let T=t;
+ if(i){const p=words[i-1].L,a=p[p.length-1].slice(-1)[0],b=d.L[0][0];el("path",{class:"br",d:`M${a} L${b}`,style:`--d:${T}s`},g)}
+ d.L.forEach((pts,k)=>{const D=T+k*.4;
+  if(k){const a=d.L[k-1].slice(-1)[0];el("path",{class:"br",d:`M${a} L${pts[0]}`,style:`--d:${D}s`},g)}
+  el("path",{class:"ln",pathLength:1,d:"M"+pts.map(p=>p.join(",")).join("L"),style:`--d:${D+.1}s`},g);
+  pts.forEach((p,j)=>{const e=j==0||j==pts.length-1;el("path",{class:"st",d:spark(e?5.5:3.2),transform:`translate(${p})`,style:`--d:${D+j*.12}s`},g)})});
+ const f=d.L[0][0],c=el("circle",{class:"key"+(mem[i]?" has":""),cx:f[0],cy:f[1],r:11,style:`--d:${T}s`,"data-i":i},g);
+ el("circle",{class:"hit",cx:f[0],cy:f[1],r:16,"data-i":i},g).addEventListener("click",()=>openM(i));
+ el("text",{class:"wl",x:d.ax,y:d.ay+S*3.4,style:`--d:${T+d.L.length*.4+.3}s`},g).textContent=d.w;
+ return T+d.L.length*.4+.6}
+function fit(){const P=words.flatMap(w=>w.L.flat());if(!P.length)return;const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),pad=90,
+ x0=Math.min(...xs)-pad,x1=Math.max(...xs)+pad,y0=Math.min(...ys)-pad,y1=Math.max(...ys)+pad+60,
+ R=innerWidth/innerHeight;let w=x1-x0,h=y1-y0;if(w/h<R)w=h*R;else h=w/R;tvb=[(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h];anim()}
+let raf;function anim(){cancelAnimationFrame(raf);(function s(){vb=vb.map((v,i)=>v+(tvb[i]-v)*.06);sky.setAttribute("viewBox",vb.join(" "));
+ if(vb.some((v,i)=>Math.abs(v-tvb[i])>.3))raf=requestAnimationFrame(s)})()}
+function addWords(txt,reset){if(reset){sky.innerHTML="";words=[];t0=0}
+ txt.trim().split(/\s+/).filter(w=>[...w.toUpperCase()].some(c=>G[c])).forEach(w=>{words.push(layout(words.length,w));t0=render(words.length-1,t0)});
+ fit()}
+function play(){if(audio)audio.play().catch(()=>{});addWords($("msg").value,true)}
+$("go").onclick=()=>{$("intro").style.display="none";play()};
+$("add").onclick=()=>{t0=0;addWords($("msg").value,false);$("msg").select()};
+$("re").onclick=play;
+$("msg").onkeydown=e=>{if(e.key=="Enter")$("add").click()};
+$("aud").onchange=e=>{const f=e.target.files[0];if(f){audio&&audio.pause();audio=new Audio(URL.createObjectURL(f));audio.loop=true;audio.play().catch(()=>{})}};
+function openM(i){cur=i;$("mt").textContent=words[i].w;$("ci").value=mem[i]?.cap||"";draw();$("m").classList.add("on")}
+function draw(){const m=mem[cur]||{},M=$("media");M.innerHTML="";
+ if(m.img){const i=document.createElement("img");i.src=m.img;M.appendChild(i)}
+ if(m.vid){const v=document.createElement("video");v.src=m.vid;v.controls=true;M.appendChild(v)}
+ $("cap").textContent=m.cap||"No memory here yet. Add one below."}
+const rd=(f,k)=>{if(!f)return;const r=new FileReader();r.onload=()=>{mem[cur]={...mem[cur],[k]:r.result};draw()};r.readAsDataURL(f)};
+$("fi").onchange=e=>rd(e.target.files[0],"img");$("fv").onchange=e=>rd(e.target.files[0],"vid");
+$("sv").onclick=()=>{mem[cur]={...mem[cur],cap:$("ci").value};draw();document.querySelectorAll(".key").forEach(k=>k.classList.toggle("has",!!mem[k.dataset.i]))};
+$("cl").onclick=()=>$("m").classList.remove("on");
+$("m").onclick=e=>{if(e.target.id=="m")$("cl").click()};
+addEventListener("resize",fit);
+// twinkling backdrop
+const cv=$("bg"),cx=cv.getContext("2d");let ST=[];
+function sz(){cv.width=innerWidth;cv.height=innerHeight;ST=Array.from({length:170},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.2+.2,p:Math.random()*6}))}
+sz();addEventListener("resize",sz);
+(function tw(t){cx.clearRect(0,0,cv.width,cv.height);ST.forEach(s=>{cx.globalAlpha=.25+.45*Math.abs(Math.sin(t/1800+s.p));cx.fillStyle="#f3ecd8";cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill()});requestAnimationFrame(tw)})(0);
+</script>
+</body>
+</html>
