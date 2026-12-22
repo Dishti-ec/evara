@@ -1,0 +1,56 @@
+/* ═══════════════════════════════════════════════════════════
+   tokens.css  — design tokens for Astronymic Message Sky
+   PRD §3.6 visual tokens
+   ═══════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Space+Grotesk:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ── Sky colours ── */
+  --sky-deep:      #040611;
+  --sky-mid:       #080D21;
+  --sky-top:       #050816;
+
+  /* ── Constellation lines ── */
+  --line-main:     #9CC2FF;
+  --line-extra:    #BDD6FF;
+  --line-slash:    #FDE68A;   /* W slashes */
+  --line-dash:     #6B9AE8;   /* inter-word dashed link */
+
+  /* ── Star fills & strokes (PRD §3.2) ── */
+  --star-word-fill:     #FFF7D6;
+  --star-word-stroke:   #FFD97D;
+  --star-word-halo:     rgba(255, 200, 80, 0.35);
+
+  --star-end-fill:      #F4F7FF;
+  --star-end-stroke:    #A5C8FF;
+  --star-end-halo:      rgba(100, 160, 255, 0.28);
+
+  --star-mod-fill:      #CFE2FF;
+
+  /* ── Memory / checkpoint ── */
+  --memory-ring:   #FFD97D;
+  --memory-pulse:  rgba(255, 200, 80, 0.5);
+
+  /* ── UI chrome ── */
+  --panel-bg:      rgba(8, 12, 36, 0.92);
+  --panel-border:  rgba(60, 80, 180, 0.4);
+  --gold:          #E8C36A;
+  --gold-dim:      rgba(232, 195, 106, 0.18);
+  --ember:         #C46A7E;
+  --text-primary:  #F3ECD8;
+  --text-muted:    rgba(243, 236, 216, 0.6);
+
+  /* ── Typography ── */
+  --font-title:    'Cinzel', Georgia, serif;
+  --font-body:     'Space Grotesk', system-ui, sans-serif;
+  --font-mono:     'JetBrains Mono', monospace;
+
+  /* ── Timing ── */
+  --dur-star-start:  250ms;
+  --dur-line:        500ms;
+  --dur-small-star:   80ms;
+  --dur-star-end:    250ms;
+  --dur-between:     900ms;
+  --twinkle-loop:   4600ms;
+}

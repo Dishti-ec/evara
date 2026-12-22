@@ -1,0 +1,88 @@
+/* ═══════════════════════════════════════════════════════════
+   animations.css  — all @keyframes and transition helpers
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Star pop-in ── */
+@keyframes star-pop {
+  0%   { opacity: 0; transform: scale(0.1); }
+  65%  { opacity: 1; transform: scale(1.45); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.star-pop {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.star-pop.popped {
+  animation: star-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ── Fade in ── */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.fade-in {
+  opacity: 0;
+  animation: fade-in 0.8s ease forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+/* ── Slide up ── */
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.slide-up {
+  opacity: 0;
+  animation: slide-up 0.6s ease forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+/* ── Background star twinkle (canvas-driven, but CSS fallback) ── */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50%       { opacity: 0.85; }
+}
+
+/* ── Loading line shimmer ── */
+@keyframes shimmer {
+  0%   { background-position: -300px 0; }
+  100% { background-position: 300px 0; }
+}
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(156, 194, 255, 0.05) 0%,
+    rgba(156, 194, 255, 0.25) 50%,
+    rgba(156, 194, 255, 0.05) 100%
+  );
+  background-size: 600px 100%;
+  animation: shimmer 1.8s infinite linear;
+}
+
+/* ── Lock screen key throb ── */
+@keyframes key-throb {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 195, 106, 0); }
+  50%       { box-shadow: 0 0 0 8px rgba(232, 195, 106, 0.18); }
+}
+
+/* ── Finale glow pulse ── */
+@keyframes finale-glow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(156, 194, 255, 0.4)); }
+  50%       { filter: drop-shadow(0 0 18px rgba(156, 194, 255, 0.85)); }
+}
+.finale-glow {
+  animation: finale-glow 3s ease-in-out infinite;
+}
+
+/* ── Reduced-motion: collapse all animations ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 1ms !important;
+  }
+}
