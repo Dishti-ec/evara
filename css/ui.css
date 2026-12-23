@@ -652,11 +652,12 @@ body {
 #controls:not(.visible), #screen-finale:not(.visible), #toolbar-explore:not(.visible),
 #modal-memory:not(.visible), #modal-alphabet:not(.visible) { visibility: hidden; }
 #screen-finale { justify-content: safe center; overflow-y: auto; }
-#screen-finale.visible { background: rgba(4, 6, 17, .86); }
-#finale-message-text { opacity: 1; white-space: pre-line; max-width: 34ch; line-height: 1.8; }
+#screen-finale.visible { background: rgba(4, 6, 17, .16); }
+#finale-message-text { opacity: 1; white-space: pre-line; max-width: 45ch; font-size: clamp(14px, 1.8vw, 20px); line-height: 1.5; text-shadow: 0 2px 18px rgba(4, 6, 17, .95); }
 #finale-reveal-btn { animation: none; }
 #toolbar-explore { flex-wrap: wrap; }
-.c-line, .c-line-extra, .c-line-slash { stroke-width: 2.6; filter: drop-shadow(0 0 4px rgba(156,194,255,.6)); }
+#sky-svg .c-line, #sky-svg .c-line-extra, #sky-svg .c-line-slash { stroke-width: 2.6; filter: drop-shadow(0 0 4px rgba(156,194,255,.6)); }
+#sky-svg .c-line-link { stroke-width: 1.2; vector-effect: non-scaling-stroke; opacity: .6; }
 .word-label { font-size: 30px; }
 .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .5s ease forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
