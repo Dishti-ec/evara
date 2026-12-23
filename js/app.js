@@ -42,6 +42,7 @@ function finish() {
   clearTimeout(timer);
   finished = true;
   toggle('controls', false); $('caption-bar').hidden = true;
+  sky.closeLoop();
   sky.fitAll();
   timer = setTimeout(() => toggle('screen-finale', true), 1500);
 }

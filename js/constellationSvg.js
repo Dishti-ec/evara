@@ -27,6 +27,7 @@ function line(parent, a, b, cls, delay = null) {
     l.classList.add('draw');
     l.style.animationDelay = `${delay}ms`;
   }
+  return l;
 }
 
 // Draws one letter and returns how long its animation takes.
@@ -52,6 +53,7 @@ export function drawLetter(g, seg, t = null) {
 export class ConstellationSvg {
   constructor(svg, content) {
     this.svg = svg;
+    this.groups = [];
     this.vb = this.target = [0, 0, 1000, 700];
     this._layout(content);
     this._gestures();
@@ -100,12 +102,37 @@ export class ConstellationSvg {
     }
   }
 
-  clear() { this.svg.replaceChildren(); }
+  clear() {
+    this.svg.replaceChildren();
+    this.closed = false;
+    this.groups = [];
+  }
+
+  _position(i, point) {
+    const it = this.words[i];
+    return { x: it.x - it.minX + point.x, y: it.y - it.minY + point.y };
+  }
+
+  _startPoint(it) {
+    return it.heart ? { x: 0, y: 70 } : it.word.startStar;
+  }
+
+  _endPoint(it) {
+    return it.heart ? { x: 0, y: 70 } : it.word.segments.at(-1).end;
+  }
 
   // Returns the animation time in ms.
   draw(i, animate = true) {
     const it = this.words[i];
+    if (i > 0) {
+      const prev = this.words[i - 1];
+      const from = this._position(i - 1, this._endPoint(prev));
+      const to = this._position(i, this._startPoint(it));
+      const connector = line(this.svg, from, to, 'c-line', animate && !calm ? 0 : null);
+      this.svg.insertBefore(connector, this.groups[i - 1]);
+    }
     const g = el('g', { transform: `translate(${it.x - it.minX},${it.y - it.minY})` }, this.svg);
+    this.groups[i] = g;
     let t = animate && !calm ? 300 : null;
     if (it.heart) {
       const pts = [[0, 70], [-75, 0], [-75, -50], [-38, -72], [0, -38], [38, -72], [75, -50], [75, 0], [0, 70]]
@@ -141,6 +168,16 @@ export class ConstellationSvg {
     return t === null ? 0 : t + 500;
   }
 
+  closeLoop() {
+    if (!this.words.length || this.closed) return;
+    const last = this.words.length - 1;
+    const from = this._position(last, this._endPoint(this.words[last]));
+    const to = this._position(0, this._startPoint(this.words[0]));
+    const connector = line(this.svg, from, to, 'c-line', calm ? null : 0);
+    this.svg.insertBefore(connector, this.groups[0]);
+    this.closed = true;
+  }
+
   _fit(x, y, w, h) {
     const ar = this.svg.clientWidth / this.svg.clientHeight;
     const W = Math.max(w, h * ar), H = W / ar;
@@ -154,8 +191,8 @@ export class ConstellationSvg {
 
   fitAll() {
     const x = Math.min(...this.words.map(w => w.x)), y = Math.min(...this.words.map(w => w.y));
-    this._fit(x - 100, y - 200, Math.max(...this.words.map(w => w.x + w.w)) - x + 200,
-      Math.max(...this.words.map(w => w.y + w.h)) - y + 800);
+    this._fit(x - 100, y - 100, Math.max(...this.words.map(w => w.x + w.w)) - x + 200,
+      Math.max(...this.words.map(w => w.y + w.h)) - y + 200);
   }
 
   // Drag to pan, wheel or pinch to zoom, tap a bright star to open it.
