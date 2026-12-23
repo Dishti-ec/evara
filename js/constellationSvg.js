@@ -33,13 +33,7 @@ function line(parent, a, b, cls, delay = null) {
 // Draws one letter and returns how long its animation takes.
 export function drawLetter(g, seg, t = null) {
   const { drawStart: a, drawEnd: b, glyph } = seg;
-  if (glyph.baseline === 'double') {
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    for (const s of [-1, 1]) {
-      const dx = -(b.y - a.y) / len * glyph.doubleOffset * s, dy = (b.x - a.x) / len * glyph.doubleOffset * s;
-      line(g, { x: a.x + dx, y: a.y + dy }, { x: b.x + dx, y: b.y + dy }, 'c-line', t);
-    }
-  } else line(g, a, b, 'c-line', t);
+  line(g, a, b, 'c-line', t);
   const after = t === null ? null : t + 250;
   for (const s of seg.extraStrokes) line(g, s.from, s.to, 'c-line-extra', after);
   for (const x of glyph.slashT ?? [])
@@ -66,12 +60,10 @@ export class ConstellationSvg {
   }
 
   _layout({ message, seed, memories }) {
-    const rowWidth = innerWidth < innerHeight ? 1700 : 3600;
     const seen = {};
-    const rows = [];
-    let row, n = 0;
-    message.split('\n').forEach((paragraph, p) => {
-      row = null;
+    const items = [];
+    let n = 0;
+    message.split('\n').forEach(paragraph => {
       for (const raw of paragraph.split(/\s+/).filter(Boolean)) {
         const key = raw.replace(/[^A-Za-z]/g, '').toLowerCase();
         let item;
@@ -82,23 +74,55 @@ export class ConstellationSvg {
           item = { raw, word, minX: b.xMin - 25, minY: b.yMin - 35, w: b.xMax - b.xMin + 80, h: b.yMax - b.yMin + 110,
             memory: memories.find(m => m.word.toLowerCase() === key && (m.nth || 1) === seen[key]) };
         }
-        if (!row || row.w + 150 + item.w > rowWidth) rows.push(row = { items: [], w: -150, h: 0, p });
-        row.items.push(item);
-        row.w += 150 + item.w;
-        row.h = Math.max(row.h, item.h);
+        items.push(item);
       }
     });
-    let y = 0, last = 0;
-    this.words = [];
-    for (const r of rows) {
-      y += (r.p - last) * 260; last = r.p;
-      let x = -r.w / 2;
-      for (const it of r.items) {
-        it.x = x; it.y = y + (r.h - it.h) / 2;
-        x += it.w + 150;
-        this.words.push(it);
+    this.words = items;
+
+    const gap = 150;
+    const circumference = items.reduce((sum, it) => sum + it.w + gap, 0);
+    const aspect = Math.max(0.5, Math.min(2.5, innerWidth / innerHeight));
+    const ellipseFactor = Math.PI * (3 * (aspect + 1) - Math.sqrt((3 * aspect + 1) * (aspect + 3)));
+    const radiusY = circumference / ellipseFactor;
+    const radiusX = radiusY * aspect;
+    const arcSteps = 4096;
+    const arc = [{ angle: -Math.PI / 2, distance: 0 }];
+    for (let i = 1; i <= arcSteps; i++) {
+      const angle = -Math.PI / 2 + 2 * Math.PI * i / arcSteps;
+      const previous = arc[i - 1];
+      const dx = radiusX * (Math.cos(angle) - Math.cos(previous.angle));
+      const dy = radiusY * (Math.sin(angle) - Math.sin(previous.angle));
+      arc.push({ angle, distance: previous.distance + Math.hypot(dx, dy) });
+    }
+    const angleAtDistance = distance => {
+      const target = distance / circumference * arc[arc.length - 1].distance;
+      let low = 0, high = arc.length - 1;
+      while (low + 1 < high) {
+        const mid = (low + high) >> 1;
+        if (arc[mid].distance < target) low = mid;
+        else high = mid;
       }
-      y += r.h + 90;
+      const a = arc[low], b = arc[high];
+      const ratio = (target - a.distance) / (b.distance - a.distance);
+      return a.angle + (b.angle - a.angle) * ratio;
+    };
+    let distance = 0;
+    for (const it of items) {
+      const angle = angleAtDistance(distance + it.w / 2);
+      it.cx = Math.cos(angle) * radiusX;
+      it.cy = Math.sin(angle) * radiusY;
+      it.rotation = Math.atan2(radiusY * Math.cos(angle), -radiusX * Math.sin(angle)) * 180 / Math.PI;
+      const rotation = it.rotation * Math.PI / 180;
+      const cos = Math.abs(Math.cos(rotation)), sin = Math.abs(Math.sin(rotation));
+      const boundsW = cos * it.w + sin * it.h;
+      const boundsH = sin * it.w + cos * it.h;
+      it.bounds = {
+        xMin: it.cx - boundsW / 2,
+        xMax: it.cx + boundsW / 2,
+        yMin: it.cy - boundsH / 2,
+        yMax: it.cy + boundsH / 2
+      };
+      distance += it.w + gap;
     }
   }
 
@@ -110,7 +134,17 @@ export class ConstellationSvg {
 
   _position(i, point) {
     const it = this.words[i];
-    return { x: it.x - it.minX + point.x, y: it.y - it.minY + point.y };
+    const angle = it.rotation * Math.PI / 180;
+    const x = point.x - it.minX - it.w / 2;
+    const y = point.y - it.minY - it.h / 2;
+    return {
+      x: it.cx + x * Math.cos(angle) - y * Math.sin(angle),
+      y: it.cy + x * Math.sin(angle) + y * Math.cos(angle)
+    };
+  }
+
+  _transform(it) {
+    return `translate(${it.cx},${it.cy}) rotate(${it.rotation}) translate(${-it.w / 2 - it.minX},${-it.h / 2 - it.minY})`;
   }
 
   _startPoint(it) {
@@ -128,10 +162,10 @@ export class ConstellationSvg {
       const prev = this.words[i - 1];
       const from = this._position(i - 1, this._endPoint(prev));
       const to = this._position(i, this._startPoint(it));
-      const connector = line(this.svg, from, to, 'c-line', animate && !calm ? 0 : null);
+      const connector = line(this.svg, from, to, 'c-line c-line-link', animate && !calm ? 0 : null);
       this.svg.insertBefore(connector, this.groups[i - 1]);
     }
-    const g = el('g', { transform: `translate(${it.x - it.minX},${it.y - it.minY})` }, this.svg);
+    const g = el('g', { transform: this._transform(it) }, this.svg);
     this.groups[i] = g;
     let t = animate && !calm ? 300 : null;
     if (it.heart) {
@@ -158,7 +192,8 @@ export class ConstellationSvg {
       else if (before < letters) { const s = word.segments[before - 1].end; star(g, 'modifier', { x: s.x, y: s.y - 44 }, t ?? 0); }
       else star(g, 'modifier', { x: end.x + 34, y: end.y + 14 }, t ?? 0);
     }
-    el('text', { x: it.minX + (it.w - 30) / 2, y: it.minY + it.h - 12, class: 'word-label visible' }, g).textContent = it.raw;
+    const labelX = it.minX + (it.w - 30) / 2, labelY = it.minY + it.h - 12;
+    el('text', { x: labelX, y: labelY, transform: `rotate(${-it.rotation},${labelX},${labelY})`, class: 'word-label visible' }, g).textContent = it.raw;
     if (it.memory) {
       const s = word.startStar;
       el('circle', { cx: s.x, cy: s.y, r: 62, class: 'memory-glow' }, g);
@@ -173,7 +208,7 @@ export class ConstellationSvg {
     const last = this.words.length - 1;
     const from = this._position(last, this._endPoint(this.words[last]));
     const to = this._position(0, this._startPoint(this.words[0]));
-    const connector = line(this.svg, from, to, 'c-line', calm ? null : 0);
+    const connector = line(this.svg, from, to, 'c-line c-line-link', calm ? null : 0);
     this.svg.insertBefore(connector, this.groups[0]);
     this.closed = true;
   }
@@ -186,13 +221,16 @@ export class ConstellationSvg {
 
   focus(i) {
     const it = this.words[i];
-    this._fit(it.x - 100, it.y - 140, it.w + 200, it.h + 280);
+    const { xMin, xMax, yMin, yMax } = it.bounds;
+    this._fit(xMin - 100, yMin - 140, xMax - xMin + 200, yMax - yMin + 280);
   }
 
   fitAll() {
-    const x = Math.min(...this.words.map(w => w.x)), y = Math.min(...this.words.map(w => w.y));
-    this._fit(x - 100, y - 100, Math.max(...this.words.map(w => w.x + w.w)) - x + 200,
-      Math.max(...this.words.map(w => w.y + w.h)) - y + 200);
+    const xMin = Math.min(...this.words.map(w => w.bounds.xMin));
+    const xMax = Math.max(...this.words.map(w => w.bounds.xMax));
+    const yMin = Math.min(...this.words.map(w => w.bounds.yMin));
+    const yMax = Math.max(...this.words.map(w => w.bounds.yMax));
+    this._fit(xMin - 180, yMin - 180, xMax - xMin + 360, yMax - yMin + 360);
   }
 
   // Drag to pan, wheel or pinch to zoom, tap a bright star to open it.

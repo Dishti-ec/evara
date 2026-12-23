@@ -4,11 +4,10 @@
  * PRD §3.5.  Each entry describes ONE letter segment between two endpoint stars.
  *
  * Fields:
- *   baseline: "single" | "double" | "slashed"
+ *   baseline: "single" | "slashed"
  *   modifiers: array of [t, n] pairs — small modifier stars in local coordinates
  *              t = 0–1 along the segment, n = perpendicular (+ = screen-up)
  *   extraStrokes: array of [[t0,n0],[t1,n1]] pairs — additional connector lines
- *   doubleOffset: px offset for V's parallel lines (baseline "double")
  *   slashT: array of t positions for W's diagonal slashes (baseline "slashed")
  *
  * Local coordinate system:
@@ -142,11 +141,9 @@ export const ALPHABET = {
     extraStrokes: []
   },
   V: {
-    // Two parallel lines ±3.2 px perpendicular to the segment direction
-    baseline: 'double',
+    baseline: 'single',
     modifiers: [],
-    extraStrokes: [],
-    doubleOffset: 3.2
+    extraStrokes: []
   },
   W: {
     // Baseline with two diagonal slashes at t = 0.465 and t = 0.535
