@@ -5,12 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow"><!-- PRD §5.4 -->
 
-  <!-- ── Dev mode flag ──────────────────────────────────────────────────── -->
-  <!-- Remove or set to "false" before deploying -->
-  <meta name="astronymic:dev" content="true">
-
   <!-- ── Page title ─────────────────────────────────────────────────────── -->
-  <title>Astronymic · A Sky Made for You</title>
+  <title>Evara · A little universe</title>
 
   <!-- ── CSS ────────────────────────────────────────────────────────────── -->
   <link rel="stylesheet" href="css/tokens.css">
@@ -48,72 +44,12 @@
        PRD §4 step 1
        ═══════════════════════════════════════════════════════════════════ -->
   <section id="screen-lock" role="main" aria-labelledby="lock-title">
-    <h1 id="lock-title">A sky made for you</h1>
-    <p id="lock-subtitle">Enter the passphrase to open your sky</p>
-
-    <form id="lock-form" novalidate>
-      <input
-        type="password"
-        id="lock-passphrase"
-        placeholder="passphrase"
-        aria-label="Passphrase"
-        autocomplete="current-password"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-      >
-      <p id="lock-error" role="alert" aria-live="polite"></p>
-      <button type="submit" id="lock-begin-btn" class="btn-primary">Open</button>
-    </form>
+    <h1 id="lock-title">Evara</h1>
+    <p id="lock-subtitle">A little universe, written in stars.</p>
+    <button type="button" id="lock-begin-btn" class="btn-primary">Begin</button>
   </section>
 
 
-  <!-- ══════════════════════════════════════════════════════════════════════
-       SCREEN — LOADING (z-index 20)
-       PRD §4 step 2
-       ═══════════════════════════════════════════════════════════════════ -->
-  <section id="screen-loading" aria-label="Loading" aria-live="polite">
-    <p id="loading-messages"></p>
-
-    <div id="loading-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div id="loading-progress-bar"></div>
-    </div>
-
-    <!-- Begin button appears once loading is complete; tap also unlocks audio (PRD §4) -->
-    <button
-      id="loading-begin-btn"
-      class="btn-primary"
-      style="display:none"
-    >Begin</button>
-  </section>
-
-
-  <!-- ══════════════════════════════════════════════════════════════════════
-       SCREEN — HOW TO READ (z-index 20)
-       PRD §4 step 3 — one-letter demo, skippable
-       ═══════════════════════════════════════════════════════════════════ -->
-  <section id="screen-howto" aria-label="How to read the sky" aria-modal="true">
-    <h2 id="howto-title">Learn to read the sky</h2>
-
-    <svg
-      id="howto-demo-svg"
-      viewBox="0 0 320 140"
-      aria-hidden="true"
-    ></svg>
-
-    <p id="howto-desc">
-      Two stars, a line between them, and a few small stars — that is one letter.
-      Watch the constellation grow, one letter at a time.
-    </p>
-
-    <button id="howto-skip-btn" class="btn-secondary">Skip</button>
-  </section>
-
-
-  <!-- ══════════════════════════════════════════════════════════════════════
-       CONTROLS (z-index 10, top bar)
-       PRD §4 — always available during weaving
-       ═══════════════════════════════════════════════════════════════════ -->
   <nav id="controls" aria-label="Playback controls">
 
     <button id="ctrl-pause" class="ctrl-btn" title="Pause" aria-label="Pause">
@@ -177,7 +113,7 @@
       <h2 id="memory-card-title"></h2>
       <div id="memory-card-media"></div>
       <p id="memory-card-note"></p>
-      <button id="memory-close-btn" class="btn-secondary">Continue →</button>
+      <button id="memory-close-btn" class="btn-secondary">Continue</button>
     </article>
   </div>
 
@@ -187,13 +123,8 @@
        PRD §4 step 6
        ═══════════════════════════════════════════════════════════════════ -->
   <section id="screen-finale" aria-label="Finale">
-    <button id="finale-reveal-btn" class="btn-primary">
-      Reveal message
-    </button>
-
-    <!-- Populated by app.js after Reveal is tapped -->
-    <p id="finale-message-text" aria-live="polite"></p>
-    <p id="finale-closing-note"></p>
+    <p id="finale-message-text"></p>
+    <button id="finale-reveal-btn" class="btn-primary">Back to the sky</button>
   </section>
 
 
@@ -209,6 +140,8 @@
       </svg>
       Replay
     </button>
+
+    <button id="explore-read-btn" class="ctrl-btn">Message</button>
 
     <button id="explore-save-btn" class="ctrl-btn" title="Save this sky as SVG" aria-label="Save sky">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -645,3 +645,24 @@ body {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 3px; }
+
+/* ── Evara: single predefined-message experience ── */
+[hidden] { display: none !important; }
+#lock-title { font-size: clamp(56px, 16vw, 128px); }
+#controls:not(.visible), #screen-finale:not(.visible), #toolbar-explore:not(.visible),
+#modal-memory:not(.visible), #modal-alphabet:not(.visible) { visibility: hidden; }
+#screen-finale { justify-content: safe center; overflow-y: auto; }
+#screen-finale.visible { background: rgba(4, 6, 17, .86); }
+#finale-message-text { opacity: 1; white-space: pre-line; max-width: 34ch; line-height: 1.8; }
+#finale-reveal-btn { animation: none; }
+#toolbar-explore { flex-wrap: wrap; }
+.c-line, .c-line-extra, .c-line-slash { stroke-width: 2.6; filter: drop-shadow(0 0 4px rgba(156,194,255,.6)); }
+.word-label { font-size: 30px; }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .5s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.memory-ring { cursor: pointer; pointer-events: all; fill: transparent; }
+.memory-glow { fill: rgba(255,217,125,.38); filter: blur(12px); }
+#memory-card-media { overflow-wrap: anywhere; color: var(--text-muted); }
+#memory-card-media img, #memory-card-media video { max-height: 55vh; object-fit: contain; }
+.memory-missing { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.alpha-cell .alpha-cell-letter + svg { width: 60px; height: 49px; }
